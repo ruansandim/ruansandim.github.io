@@ -6,20 +6,22 @@
 (function () {
   "use strict";
   var NOVO = "https://ruanedutools.pages.dev", ENVIADO = "edutools.migr.enviado", LIMITE = 1200000;
+  /* endereços para onde a ponte pode devolver quem veio buscar os dados (#volta=) */
+  var DESTINOS = [NOVO, "https://edutools.net.br", "https://www.edutools.net.br"];
   var PRIORIDADE = ["edutools-whiteboard", "student-art-museum", "edutools-whiteboard-rec", "md-enem-2024", "md-enem-2023"];
 
   /* ---------- para onde vai ---------- */
   var caminho = location.pathname, hm = location.hash.match(/^#volta=(.+)$/), destino;
   if (hm) {
     try { destino = decodeURIComponent(hm[1]); } catch (e) { destino = NOVO + "/"; }
-    if (destino.indexOf(NOVO + "/") !== 0) destino = NOVO + "/";
+    if (!DESTINOS.some(function (o) { return destino.indexOf(o + "/") === 0; })) destino = NOVO + "/";
   } else {
     var m = caminho.match(/^\/edutools(\/.*)?$/i);
     if (m) destino = NOVO + (m[1] || "/") + location.search + location.hash;
     else if (caminho === "/" || /^\/(index|ponte)\.html$/.test(caminho)) destino = NOVO + "/";
     else { naoAchou(); return; }
   }
-  var url = new URL(destino), hashOrig = url.hash.slice(1);
+  var url = new URL(destino), hashOrig = url.hash.slice(1), ORIGEM = url.origin;
   url.hash = "";
   var ir = function (marca) {
     location.replace(url.href + "#edutools-migr=" + marca + (hashOrig ? "~" + encodeURIComponent(hashOrig) : ""));
@@ -137,8 +139,8 @@
       if (!w) { ir("0"); return; }
       mostrar("Moving… keep this tab open for a moment.", "");
       window.addEventListener("message", function (ev) {
-        if (ev.origin !== NOVO || !ev.data) return;
-        if (ev.data.tipo === "edutools-pronto") { try { w.postMessage({ tipo: "edutools-pacote", pacote: cru }, NOVO); } catch (x) {} }
+        if (ev.origin !== ORIGEM || !ev.data) return;
+        if (ev.data.tipo === "edutools-pronto") { try { w.postMessage({ tipo: "edutools-pacote", pacote: cru }, ORIGEM); } catch (x) {} }
         if (ev.data.tipo === "edutools-ok") { marcar(); mostrar("Done! Everything is on the new address.", "<a href='" + url.href + "'>Open Ruan Edutools</a>"); }
       });
     };
